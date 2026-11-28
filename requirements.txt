@@ -1,0 +1,16 @@
+# Tested with Python 3.14.3.
+# GPU (CUDA 12.8) build of torch:  pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
+# On a CPU-only machine plain `pip install -r requirements.txt` installs the CPU build of the same version.
+torch==2.11.0
+transformers==4.57.6
+tokenizers==0.22.2
+huggingface_hub==0.36.2
+safetensors==0.8.0
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+PyYAML==6.0.4
+accelerate==1.16.0      # needed by the Hugging Face Trainer
+pytest==9.2.0           # tests/ only
+pyarrow==26.0.1         # reads ScaLA parquet files
