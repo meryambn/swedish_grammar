@@ -101,22 +101,28 @@ def bootstrap_ci(rows: Rows, pred: np.ndarray, metric: Callable, n: int = 1000, 
     return float(lo), float(hi)
 
 
-def paired_bootstrap(rows: Rows, pred_a: np.ndarray, pred_b: np.ndarray, metric: Callable,
-                     n: int = 1000, seed: int = 0) -> dict:
+def paired_bootstrap(rows: Rows, pred_a, pred_b, metric: Callable, n: int = 1000, seed: int = 0) -> dict:
     """Is model B really better than model A on `metric`?
 
     Both models are scored on the SAME resamples, and we look at the difference B - A.
     If the 95% interval of the difference excludes 0, the difference is significant
     (roughly p < 0.05). `p` is the two-sided bootstrap p-value: twice the share of
     resamples where the difference falls on the other side of 0.
+
+    pred_a / pred_b may also be lists of predictions from several training seeds (paired by
+    position). The difference is then averaged over seeds inside every resample, so the
+    interval covers both test-set luck and training luck.
     """
-    diffs = []
-    for idx in _resamples(rows, n, seed):
-        sample = [rows[i] for i in idx]
-        diffs.append(metric(sample, pred_b[idx]) - metric(sample, pred_a[idx]))
-    diffs = np.array(diffs)
+    runs_a = pred_a if isinstance(pred_a, list) else [pred_a]
+    runs_b = pred_b if isinstance(pred_b, list) else [pred_b]
+    assert len(runs_a) == len(runs_b), "need the same number of runs (seeds) for A and B"
+
+    def diff(sample, idx):
+        return float(np.mean([metric(sample, b[idx]) - metric(sample, a[idx]) for a, b in zip(runs_a, runs_b)]))
+
+    diffs = np.array([diff([rows[i] for i in idx], idx) for idx in _resamples(rows, n, seed)])
     lo, hi = np.percentile(diffs, [2.5, 97.5])
-    observed = metric(rows, pred_b) - metric(rows, pred_a)
+    observed = diff(rows, np.arange(len(rows)))
     p = min(1.0, 2 * min((diffs <= 0).mean(), (diffs >= 0).mean()))
-    return {"diff": float(observed), "ci": (float(lo), float(hi)), "p": float(p),
+    return {"diff": observed, "ci": (float(lo), float(hi)), "p": float(p),
             "significant": bool(lo > 0 or hi < 0)}

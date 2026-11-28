@@ -1,10 +1,10 @@
-# E6: same data as E3, Nordic ELECTRA-small (jonfd/electra-small-nordic, CC BY 4.0; sv/da/no/is). Clear licence, unlike the KBLab model.
+# E2 with Nordic ELECTRA-small, seed 13: DaLAJ only.
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 
-train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl]
+train_files: [data/out/train.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e6_small_nordic
+output_dir: runs/nordic/e2_s13
 
 seed: 13
 max_length: 256

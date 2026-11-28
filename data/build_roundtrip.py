@@ -1,6 +1,6 @@
 """Round-trip translation (Swedish -> English -> Swedish) as a source of poor texts, for experiment E5.
 
-    python -m data.build_roundtrip --n 5000 --judge runs/e3/best
+    python -m data.build_roundtrip --n 5000 --judge runs/archive_modernbert/e3/best
 
 Machine translation makes errors that no rule makes (odd word choice, broken structure), so its
 output might be useful negatives. But much of it is just a grammatical paraphrase, so labelling it

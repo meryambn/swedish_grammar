@@ -4,7 +4,7 @@
 
 --split   which gold data the predictions are for: toy_train, toy_test, or a path to
           any labeled JSONL (id, text, score, label, optionally group and error)
---name    if given, also appends the report to results/RESULTS.md
+--name    if given, also appends the report to results/log.md
 
 Pair accuracy needs `group` ids, which the toy test set does not have, so it is only
 shown for splits that have them (toy train and our own dev set).
@@ -20,7 +20,7 @@ import numpy as np
 from metrics import bootstrap_ci, false_alarms, pair_accuracy, roc_auc, spearman, spearman_poor
 
 STARTER = Path("data/raw/starter/data")
-RESULTS = Path("results/RESULTS.md")
+RESULTS = Path("results/log.md")
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -61,7 +61,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scores", required=True, type=Path)
     ap.add_argument("--split", required=True)
-    ap.add_argument("--name", help="experiment name; appends the report to results/RESULTS.md")
+    ap.add_argument("--name", help="experiment name; appends the report to results/log.md")
     args = ap.parse_args()
 
     rows = load_gold(args.split)
