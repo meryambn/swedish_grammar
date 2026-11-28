@@ -2,6 +2,7 @@
 
     python -m data.build_synthetic --weights uniform --split train --n 15000      # E3
     python -m data.build_synthetic --weights toy     --split train --n 15000      # E4
+    python -m data.build_synthetic --weights uniform --split train --n 15000 --length-match   # E3-len
     python -m data.build_synthetic --weights uniform --split dev --n 2000 --with-sources   # diagnostic dev set
 
 --weights uniform : every error type equally often
@@ -9,6 +10,8 @@
 
 The number of errors per text (1, 2 or 3) follows the toy data, and so does the score.
 A corrupted text keeps the `group` of its source sentence, so the two always stay in one split.
+--length-match makes the corrupted texts as long as the correct ones: without it, long sentences
+are picked more often (they offer more places for an error), which teaches "long = bad".
 --with-sources also writes the source sentences, so the file can be evaluated on its own
 (pair accuracy per error type).
 """
@@ -41,6 +44,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, required=True, help="number of corrupted texts to make")
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--with-sources", action="store_true")
+    ap.add_argument("--length-match", action="store_true", help="match the length distribution of correct texts")
     args = ap.parse_args()
 
     rng = Random(args.seed)
@@ -59,6 +63,14 @@ def main() -> None:
     for i, r in enumerate(sources):
         for t in corruptor.applicable(r["text"]):
             applicable[t].append(i)
+
+    # --length-match: a quota per length bin, in the proportions of the correct texts
+    bins = (0, 5, 10, 15, 20, 25, 30, 10_000)
+    def length_bin(text: str) -> int:
+        return next(b for b in range(len(bins) - 1) if len(text.split()) < bins[b + 1])
+    bin_share = Counter(length_bin(r["text"]) for r in sources)
+    quota = {b: round(args.n * c / len(sources)) + 1 for b, c in bin_share.items()}
+    filled = Counter()
 
     seen = {r["text"] for r in records}             # never create a text that already exists in the split
     out, used_sources = [], set()
@@ -81,6 +93,10 @@ def main() -> None:
             descriptions.append(description)
         if not done or text in seen:
             continue
+        if args.length_match:
+            if filled[length_bin(text)] >= quota.get(length_bin(text), 0):
+                continue                            # this length is already full
+            filled[length_bin(text)] += 1
         seen.add(text)
         used_sources.add(src)
         out.append({"text": text, "label": "poor", "n_errors": len(done), "error": "; ".join(descriptions),
@@ -89,7 +105,7 @@ def main() -> None:
 
     if args.with_sources:
         out = [dict(sources[i], source="dalaj") for i in sorted(used_sources)] + out
-    name = f"synth_{args.weights}_{args.split}"
+    name = f"synth_{args.weights}{'_len' if args.length_match else ''}_{args.split}"
     for i, r in enumerate(out):
         r["id"] = f"{name}-{i}"
     path = OUT_DIR / f"{name}.jsonl"
@@ -101,6 +117,8 @@ def main() -> None:
     first_types = Counter(r["error_types"][0] for r in poor)
     print(f"wrote {path}: {len(poor)} corrupted texts from {len(used_sources)} sources"
           f"{' (+ sources)' if args.with_sources else ''}")
+    words = lambda rs: sum(len(r["text"].split()) for r in rs) / len(rs)
+    print(f"mean words: corrupted {words(poor):.1f}, correct sources in split {words(sources):.1f}")
     print("errors per text:", dict(sorted(Counter(r["n_errors"] for r in poor).items())))
     print("first error type:", {t: f"{c / len(poor):.1%}" for t, c in first_types.most_common()})
 
