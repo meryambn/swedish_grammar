@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Train one experiment and score it on every evaluation set.
 #
-#     bash experiments/run.sh e7a_scala_sv e7b_scala_nordic      # runs them one after the other
+#     bash experiments/run.sh nordic_e3len_s13 nordic_e3len_s14     # runs them one after the other
 #
 # For each config configs/<name>.yaml writes <output_dir>/best (the model), <output_dir>/train.log and
 # <output_dir>/scores_{toy_test,toy_train,dev,synth_dev}.jsonl. Compare runs with experiments/compare.py.
 set -euo pipefail
 export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 PYTHONIOENCODING=utf-8
-PY=${PY:-.venv/Scripts/python}
+if [ -z "${PY:-}" ]; then   # the virtualenv's python: Scripts/ on Windows, bin/ elsewhere
+  if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
+fi
 
 for name in "$@"; do
   cfg=configs/$name.yaml

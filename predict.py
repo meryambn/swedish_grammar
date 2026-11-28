@@ -1,6 +1,6 @@
 """Score Swedish texts for grammaticality (0 = ungrammatical, 1 = well-formed).
 
-    python predict.py --input test.jsonl --output scores.jsonl [--model runs/e2/best]
+    python predict.py --input test.jsonl --output scores.jsonl [--model <folder or Hugging Face id>]
 
 Each input line is {"id": ..., "text": "..."}; each output line is {"id": ..., "score": float in [0, 1]}.
 --model is a local folder or a Hugging Face model id.
@@ -12,7 +12,9 @@ import json
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-DEFAULT_MODEL = "runs/e2/best"  # replaced by the Hugging Face model id at submission time
+from data.text_utils import normalize
+
+DEFAULT_MODEL = "runs/nordic/e3len_s15/best"  # TODO: Hugging Face model id once published
 
 
 @torch.inference_mode()
@@ -45,7 +47,8 @@ def main() -> None:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForSequenceClassification.from_pretrained(args.model, dtype=dtype).to(device).eval()
 
-    scores = score([r["text"] for r in rows], model, tok, args.batch_size, args.max_length)
+    texts = [normalize(r["text"]) for r in rows]   # same spacing convention as the training data
+    scores = score(texts, model, tok, args.batch_size, args.max_length)
     with open(args.output, "w", encoding="utf-8") as f:
         for r, s in zip(rows, scores):
             f.write(json.dumps({"id": r["id"], "score": round(s, 6)}) + "\n")

@@ -1,6 +1,6 @@
 """Fine-tune a Swedish encoder to predict the grammaticality score of a text.
 
-    python train.py --config configs/e2_dalaj.yaml
+    python train.py --config configs/nordic_e3len_s15.yaml
 
 The model is a standard Hugging Face sequence-classification model with one output,
 trained as a regressor (mean squared error) on the gold score in [0, 1].
