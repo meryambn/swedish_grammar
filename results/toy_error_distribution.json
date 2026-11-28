@@ -1,0 +1,28 @@
+{
+  "type_share": {
+    "verb_form": 0.1595,
+    "agreement": 0.1462,
+    "word_order": 0.1196,
+    "definiteness": 0.1063,
+    "pronoun": 0.093,
+    "gender": 0.0897,
+    "adverb_negation": 0.0631,
+    "preposition": 0.0598,
+    "compound": 0.0498,
+    "missing_or_extra_word": 0.0399,
+    "plural": 0.0365,
+    "lexical": 0.0266,
+    "garbled": 0.01
+  },
+  "score_by_n_errors": {
+    "0": 0.953,
+    "1": 0.393,
+    "2": 0.224,
+    "3": 0.094
+  },
+  "n_errors_share": {
+    "1": 0.7741,
+    "2": 0.1925,
+    "3": 0.0335
+  }
+}
