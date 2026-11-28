@@ -1,0 +1,16 @@
+# E6: same data as E3, small model (Swedish ELECTRA-small, 14M parameters). Small models use a higher learning rate. NOTE: no licence published for this model.
+model_name: KBLab/electra-small-swedish-cased-discriminator
+model_revision: fe42404c3238a1fccb8e8d8119f3721eb4ac7792   # pinned for reproducibility
+
+train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl]
+dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
+output_dir: runs/e6_small
+
+seed: 13
+max_length: 256
+epochs: 2
+batch_size: 32
+learning_rate: 1.0e-4
+warmup_ratio: 0.06
+weight_decay: 0.01
+eval_steps: 250
