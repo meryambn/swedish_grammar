@@ -1,4 +1,4 @@
-# E7A with Nordic ELECTRA-small, seed 13: E3 + Swedish ScaLA.
+# E7a with Nordic ELECTRA-small, seed 13: E2 + Swedish ScaLA.
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 

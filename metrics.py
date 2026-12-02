@@ -110,8 +110,9 @@ def paired_bootstrap(rows: Rows, pred_a, pred_b, metric: Callable, n: int = 1000
     resamples where the difference falls on the other side of 0.
 
     pred_a / pred_b may also be lists of predictions from several training seeds (paired by
-    position). The difference is then averaged over seeds inside every resample, so the
-    interval covers both test-set luck and training luck.
+    position). The difference is then averaged over those seeds inside every resample. The
+    interval still only covers test-set sampling: it is conditional on these particular trained
+    models, because training runs are not resampled. Report the spread over seeds separately.
     """
     runs_a = pred_a if isinstance(pred_a, list) else [pred_a]
     runs_b = pred_b if isinstance(pred_b, list) else [pred_b]

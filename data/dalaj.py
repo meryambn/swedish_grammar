@@ -73,7 +73,7 @@ def load(split: str) -> tuple[list[dict], dict]:
         fixed = _rebuild(r["sentence"], meta["error_span"]["start"], meta["error_span"]["stop"], correction)
 
         if fixed != text and fixed in confirmed:
-            group = f"dalaj-{split}-{hashlib.md5(fixed.encode()).hexdigest()[:10]}"
+            group = f"dalaj-{hashlib.md5(fixed.encode()).hexdigest()[:10]}"   # no split in the name: families comparable across splits
             if fixed not in twins_used:  # one good record per corrected sentence
                 twins_used.add(fixed)
                 records.append(_record(fixed, "good", [], "", "dalaj-swell", group))

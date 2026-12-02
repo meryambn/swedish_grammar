@@ -1,12 +1,12 @@
-# E3: DaLAJ + 15k synthetic errors, every error type equally often (python -m data.build_synthetic --weights uniform --split train --n 15000). Exact rerun (same seed) to test reproducibility.
+# E2: DaLAJ + 15k synthetic errors, every error type equally often (python -m data.build_synthetic --weights uniform --split train --n 15000). Seed 2 (seed 14): same run with another random start.
 model_name: AI-Sweden-Models/ModernBERT-base
 model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproducibility
 
 train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e3_rerun
+output_dir: runs/archive_modernbert/e2_seed14
 
-seed: 13
+seed: 14
 max_length: 256
 epochs: 2
 batch_size: 32

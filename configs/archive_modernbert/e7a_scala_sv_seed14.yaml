@@ -1,10 +1,10 @@
-# E7a: E3 + Swedish ScaLA (python -m data.build_scala). Seed 2 (seed 14): same run with another random start.
+# E7a: E2 + Swedish ScaLA (python -m data.build_scala). Seed 2 (seed 14): same run with another random start.
 model_name: AI-Sweden-Models/ModernBERT-base
 model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproducibility
 
 train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl, data/out/scala_sv.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e7a_seed14
+output_dir: runs/archive_modernbert/e7a_seed14
 
 seed: 14
 max_length: 256

@@ -1,10 +1,10 @@
-# E7b: E3 + Swedish, Danish and Norwegian Bokmål ScaLA (python -m data.build_scala).
+# E7b: E2 + Swedish, Danish and Norwegian Bokmål ScaLA (python -m data.build_scala).
 model_name: AI-Sweden-Models/ModernBERT-base
 model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproducibility
 
 train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl, data/out/scala_sv.jsonl, data/out/scala_da.jsonl, data/out/scala_nb.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e7b
+output_dir: runs/archive_modernbert/e7b
 
 seed: 13
 max_length: 256

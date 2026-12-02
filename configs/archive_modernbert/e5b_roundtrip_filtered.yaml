@@ -1,10 +1,10 @@
-# E5b: E3 + only the round-trip translations that the E3 model scores below 0.5.
+# E5b: E2 + only the round-trip translations that the E2 model scores below 0.5.
 model_name: AI-Sweden-Models/ModernBERT-base
 model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproducibility
 
 train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl, data/out/roundtrip_filtered.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e5b
+output_dir: runs/archive_modernbert/e5b
 
 seed: 13
 max_length: 256

@@ -1,8 +1,8 @@
-# E2 with Nordic ELECTRA-small, seed 14: DaLAJ only.
+# E2 with Nordic ELECTRA-small, seed 14: DaLAJ + synthetic errors (uniform).
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 
-train_files: [data/out/train.jsonl]
+train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
 output_dir: runs/nordic/e2_s14
 

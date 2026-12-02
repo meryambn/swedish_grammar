@@ -1,4 +1,4 @@
-"""Rule-based Swedish grammatical errors, used to make synthetic training data (E3, E4).
+"""Rule-based Swedish grammatical errors, used to make synthetic training data (E2, E4).
 
 Each rule takes a correct sentence and introduces ONE error of one type from the toy
 data's taxonomy (data/error_types.py). Rules are word patterns, not a parser: they are
@@ -17,8 +17,9 @@ from random import Random
 # --- word lists -------------------------------------------------------------------------
 SUBJECT = {"jag", "du", "han", "hon", "vi", "ni", "de", "man"}
 PRONOUN_SWAP = {"jag": "mig", "mig": "jag", "du": "dig", "dig": "du", "han": "honom", "honom": "han",
-                "hon": "henne", "henne": "hon", "vi": "oss", "oss": "vi", "de": "dem", "dem": "de",
-                "sin": "hans", "sitt": "hans", "sina": "deras"}          # reflexive possessive -> plain
+                "hon": "henne", "henne": "hon", "vi": "oss", "oss": "vi", "de": "dem", "dem": "de"}
+# Not sin/sitt/sina -> hans/deras: that changes who is meant but often stays grammatical
+# ("De satsar på att bredda hans verksamhet").
 GENDER_SWAP = {"en": "ett", "ett": "en", "min": "mitt", "mitt": "min", "din": "ditt", "ditt": "din",
                "sin": "sitt", "sitt": "sin", "vår": "vårt", "vårt": "vår"}
 PREPOSITIONS = ["i", "på", "till", "med", "av", "från", "vid", "efter", "över", "under", "hos", "mot", "för", "om"]

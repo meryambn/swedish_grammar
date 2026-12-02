@@ -6,3 +6,4 @@ runs/
 *.joblib
 scores*.jsonl
 .pytest_cache/
+hf_upload/

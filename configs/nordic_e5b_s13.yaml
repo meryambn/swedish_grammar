@@ -1,4 +1,4 @@
-# E5B with Nordic ELECTRA-small, seed 13: E3 + round-trip translations scored < 0.5 by the E3 model.
+# E5b with Nordic ELECTRA-small, seed 13: E2 + round-trip translations scored < 0.5 by the E2 model.
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 

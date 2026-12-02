@@ -1,10 +1,10 @@
-# E5a: E3 + all round-trip translations as poor texts (python -m data.build_roundtrip --judge runs/e5a/best).
+# E5a: E2 + all round-trip translations as poor texts (python -m data.build_roundtrip --judge runs/archive_modernbert/e2/best).
 model_name: AI-Sweden-Models/ModernBERT-base
 model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproducibility
 
 train_files: [data/out/train.jsonl, data/out/synth_uniform_train.jsonl, data/out/roundtrip_all.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e5a
+output_dir: runs/archive_modernbert/e5a
 
 seed: 13
 max_length: 256

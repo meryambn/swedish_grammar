@@ -1,14 +1,15 @@
 r"""Compare two models on the same data: is B really better than A, or could it be luck?
 
-    python -m experiments.compare --a runs/e0/scores_dev.jsonl --b runs/nordic/e3len_s15/scores_dev.jsonl --split data/out/dev.jsonl
+    python -m experiments.compare --a runs/e0/scores_dev.jsonl --b runs/nordic/e3_s14/scores_dev.jsonl --split data/out/dev.jsonl
 
 Uses a paired cluster bootstrap (metrics.paired_bootstrap): both models are scored on the
 same 1000 resamples of whole groups, and we report the 95% interval of the difference B - A.
 
-With several seeds per model, pass one file per seed; the difference is averaged over seeds:
+With several seeds per model, pass one file per seed; the difference is averaged over seeds
+(the interval is still conditional on these trained models; report the seed spread separately):
     python -m experiments.compare --split toy_train \
-        --a runs/nordic/e2_s1{3,4,5}/scores_toy_train.jsonl \
-        --b runs/nordic/e3len_s1{3,4,5}/scores_toy_train.jsonl
+        --a runs/nordic/e1_s1{3,4,5}/scores_toy_train.jsonl \
+        --b runs/nordic/e3_s1{3,4,5}/scores_toy_train.jsonl
 """
 
 import argparse

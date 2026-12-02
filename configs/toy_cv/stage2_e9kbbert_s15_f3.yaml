@@ -1,0 +1,16 @@
+# E8 cross-validation (stage2 on e9kbbert), seed 15, fold 3; made by experiments/toy_cv.py
+batch_size: 16
+dev_file: data/out/dev.jsonl
+epochs: 5
+eval_steps: 250
+learning_rate: 2.0e-05
+max_length: 256
+model_name: runs/nordic/e9kbbert_s15/best
+model_revision: null
+output_dir: runs\toy_cv\stage2_e9kbbert_s15_f3
+seed: 15
+train_files:
+- data\out\toy_cv\fold3_train.jsonl
+warmup_ratio: 0.1
+weight_decay: 0.01
+select_best: false

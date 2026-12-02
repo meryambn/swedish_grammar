@@ -2,10 +2,11 @@
 
     python -m data.build_dataset
 
-Writes data/out/{train,dev,test}.jsonl. Every record has:
+Writes data/out/{train,dev,test}.jsonl and {dev,test}_learner.jsonl (learner sentences only). Every record has:
     id, text, score, label (good/poor), n_errors, error, error_types, source, group
 
-- Splits follow the sources' official splits (DaLAJ train/dev/test).
+- Splits follow DaLAJ's official train/dev/test, minus texts and sentence families shared across
+  splits (removed from train, then dev; test is unchanged).
 - A good text and its corrupted copies share a `group` and always stay in one split.
 - Scores follow the toy data: the mean toy score for 0, 1, 2, 3 errors
   (results/toy_error_distribution.json, made by experiments/analyze_toy_data.py).
@@ -42,23 +43,49 @@ def deduplicate(records: list[dict]) -> list[dict]:
     return out
 
 
+def remove_overlap(records: list[dict], held_out: list[dict]) -> tuple[list[dict], int]:
+    """Drop records whose text, or whose whole sentence family (group), also occurs in `held_out`."""
+    texts = {r["text"] for r in held_out}
+    groups = {r["group"] for r in held_out}
+    kept = [r for r in records if r["text"] not in texts and r["group"] not in groups]
+    return kept, len(records) - len(kept)
+
+
 def main() -> None:
     scale = load_score_scale()
     OUT_DIR.mkdir(exist_ok=True)
+    data, stats = {}, {}
     for split in SPLITS:
-        records, stats = dalaj.load(split)
-        records = deduplicate(records)
+        records, stats[split] = dalaj.load(split)
+        data[split] = deduplicate(records)
+
+    # DaLAJ's official splits share a few texts and sentence families. Test stays as it is;
+    # dev loses what is in test, train loses what is in dev or test.
+    data["dev"], dropped_dev = remove_overlap(data["dev"], data["test"])
+    data["train"], dropped_train = remove_overlap(data["train"], data["dev"] + data["test"])
+    print(f"removed overlap: {dropped_dev} dev texts (shared with test), {dropped_train} train texts (shared with dev/test)")
+
+    for split in SPLITS:
+        records = data[split]
         for i, r in enumerate(records):
             r["id"] = f"{split}-{i}"
             r["score"] = scale[min(r["n_errors"], max(scale))]
-
-        with (OUT_DIR / f"{split}.jsonl").open("w", encoding="utf-8") as f:
-            for r in records:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        write(OUT_DIR / f"{split}.jsonl", records)
+        if split != "train":
+            # learner sentences only: without the course-book sentences, which are all good, so a model
+            # cannot score well just by recognising course-book style
+            write(OUT_DIR / f"{split}_learner.jsonl", [r for r in records if r["source"] != "dalaj-coctaill"])
 
         labels = Counter(r["label"] for r in records)
+        st = stats[split]
         print(f"{split:5s} {len(records):6d} texts  good={labels['good']}  poor={labels['poor']}  "
-              f"dalaj pairs={stats['paired']}  unpaired poor={stats['unpaired_poor']}  skipped={stats['skipped']}")
+              f"dalaj pairs={st['paired']}  unpaired poor={st['unpaired_poor']}  skipped={st['skipped']}")
+
+
+def write(path: Path, records: list[dict]) -> None:
+    with path.open("w", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":

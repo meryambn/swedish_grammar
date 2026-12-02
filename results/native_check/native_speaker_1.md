@@ -23,8 +23,9 @@ On the 43 sentences both judged, they agree on 41 (95%). Disagreements:
 - #5 *stör dem inte*: the speaker accepts subject *dem*, common in everyday Swedish although the written
   norm is *de*; ChatGPT follows the norm. The *de → dem* rule produces an error that natives do not always see.
 - #29 (correct control, *finns … tvingade*): ChatGPT flagged it, the speaker did not; the LLM is stricter.
-- Both flagged control #39, a DaLAJ "correct" sentence, as possibly containing a second error (DaLAJ
-  corrects one error per sentence); a second native speaker finds it fine (see below), so it is borderline.
+- Both flagged control #39, a DaLAJ correct sentence (DaLAJ means its correct versions to have every error
+  corrected, so this would be an annotation slip); a second native speaker finds it fine (see below), so it
+  is borderline rather than a known error.
 
 ## Informal comment from a second native speaker (two sentences only)
 
@@ -34,3 +35,13 @@ On the 43 sentences both judged, they agree on 41 (95%). Disagreements:
   flagged it, so native speakers disagree on this one: grammaticality judgements have borderline cases.
 - The commenter also noted that the LLM judge confuses sentences that are odd in meaning with
   ungrammatical ones; only grammar is scored in this task.
+
+## Third respondent (full answer, not used for precision)
+
+"Number 4 is technically correct in the right context, albeit with a clunky vibe. All others are straight up
+erroneous in some way (in 39 I guess you COULD mean 'they' instead of the supposed 'it' spelling error)."
+
+That marks 40/40 rule outputs ungrammatical but also 4/5 correct control sentences (#3, #26, #29, #39), so
+the answers do not separate correct from incorrect sentences (possibly judging style, or assuming every
+sentence has an error). This is what the controls are for; the answer is not used for rule precision.
+The reading of #39 (*De* as a typo for *Det*) fits its borderline status.

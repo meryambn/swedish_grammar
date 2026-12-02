@@ -47,3 +47,15 @@ def test_preposition_only_where_required():
 @pytest.mark.parametrize("error_type", list(C.rules))
 def test_not_applicable_returns_none(error_type):
     assert C.apply("Hej!", error_type, Random(0)) is None
+
+
+def test_possessive_is_not_swapped():
+    # sin -> hans changes who is meant but often stays grammatical, so the pronoun rule leaves it alone
+    assert C.apply("De sålde sitt hus.", "pronoun", Random(0))[0] == "Dem sålde sitt hus."
+
+
+def test_two_errors_never_edit_the_same_word():
+    from data.build_synthetic import track_edit
+    after_first = track_edit("Han tog sin bil".split(), "Han tog sitt bil".split(), [True] * 4)
+    assert track_edit("Han tog sitt bil".split(), "Han tog hans bil".split(), after_first) is None
+    assert track_edit("Han tog sitt bil".split(), "Honom tog sitt bil".split(), after_first) == [False, True, False, True]

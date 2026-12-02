@@ -10,6 +10,7 @@
   treebanks by deleting a word or swapping two neighbouring words. Swedish, Danish, Norwegian (E7).
 """
 
+import hashlib
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -26,6 +27,7 @@ STARTER_FILES = [
 ]
 
 DALAJ_URL = "https://svn.spraakbanken.gu.se/sb-arkiv/pub/dalaj/dalaj-ged-superlim/dalaj-ged-superlim.zip"
+DALAJ_SHA256 = "7f40e1ea3ac11bb33263d1b81f4158ff9b438d3263006362247072acf95f0146"   # the version we used
 
 SCALA_COMMIT = "890966a73ecdad5dc3d59777a162e5843e2d9e02"
 SCALA_URL = f"https://huggingface.co/datasets/alexandrainst/scala/resolve/{SCALA_COMMIT}/"
@@ -49,6 +51,9 @@ def main() -> None:
 
     dalaj_zip = RAW_DIR / "dalaj-ged-superlim.zip"
     fetch(DALAJ_URL, dalaj_zip)
+    digest = hashlib.sha256(dalaj_zip.read_bytes()).hexdigest()
+    if digest != DALAJ_SHA256:
+        raise SystemExit(f"{dalaj_zip} has sha256 {digest}, expected {DALAJ_SHA256}: the file has changed upstream")
     with zipfile.ZipFile(dalaj_zip) as z:
         z.extractall(RAW_DIR / "dalaj")
 

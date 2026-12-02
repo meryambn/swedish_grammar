@@ -1,8 +1,8 @@
 """Make synthetic poor texts by corrupting correct DaLAJ sentences with rule-based errors.
 
-    python -m data.build_synthetic --weights uniform --split train --n 15000      # E3
+    python -m data.build_synthetic --weights uniform --split train --n 15000      # E2
     python -m data.build_synthetic --weights toy     --split train --n 15000      # E4
-    python -m data.build_synthetic --weights uniform --split train --n 15000 --length-match   # E3-len
+    python -m data.build_synthetic --weights uniform --split train --n 15000 --length-match   # E3
     python -m data.build_synthetic --weights uniform --split dev --n 2000 --with-sources   # diagnostic dev set
 
 --weights uniform : every error type equally often
@@ -19,6 +19,7 @@ are picked more often (they offer more places for an error), which teaches "long
 import argparse
 import json
 from collections import Counter
+from difflib import SequenceMatcher
 from pathlib import Path
 from random import Random
 
@@ -28,6 +29,22 @@ from .corrupt import Corruptor
 
 def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.open(encoding="utf-8")]
+
+
+def track_edit(old: list[str], new: list[str], untouched: list[bool]) -> list[bool] | None:
+    """Which words of `new` are still unedited, or None if the edit changed an already edited word.
+
+    Several errors in one text must sit on different words: 'sin' -> 'sitt' -> 'hans' is not two errors.
+    """
+    out = []
+    for op, i1, i2, j1, j2 in SequenceMatcher(a=old, b=new, autojunk=False).get_opcodes():
+        if op == "equal":
+            out += untouched[i1:i2]
+        elif not all(untouched[i1:i2]):
+            return None
+        else:
+            out += [False] * (j2 - j1)
+    return out
 
 
 def type_weights(kind: str, types: list[str]) -> list[float]:
@@ -80,6 +97,7 @@ def main() -> None:
         first = rng.choices(types, weights)[0]
         src = rng.choice(applicable[first])
         text, done, descriptions = sources[src]["text"], [], []
+        untouched = [True] * len(text.split())     # words no error has changed yet
         for k in range(rng.choices(n_values, n_weights)[0]):
             options = [t for t in ([first] if k == 0 else corruptor.applicable(text)) if t not in done]
             if not options:
@@ -88,7 +106,10 @@ def main() -> None:
             result = corruptor.apply(text, t, rng)
             if result is None:
                 break
-            text, description = result
+            untouched_after = track_edit(text.split(), result[0].split(), untouched)
+            if untouched_after is None:
+                break                               # would edit a word an earlier error already changed
+            (text, description), untouched = result, untouched_after
             done.append(t)
             descriptions.append(description)
         if not done or text in seen:

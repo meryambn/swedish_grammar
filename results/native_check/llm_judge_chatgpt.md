@@ -12,5 +12,6 @@ This is NOT a native-speaker judgement. ChatGPT was asked which of the 45 senten
 | **all rules** | **39/40 = 98%** |
 | controls (correct DaLAJ sentences) | 2/5 flagged: #29 (*finns … tvingade*, tense mix) and #39 (*handlar om endast*, adverb placement) |
 
-The two flagged controls are DaLAJ "corrected" sentences that still contain a second error:
-DaLAJ corrects one error per learner sentence, so some "good" texts are not fully grammatical.
+The two flagged controls are DaLAJ correct sentences. DaLAJ is built so that each incorrect sentence keeps
+exactly one error and its correct version has all errors corrected, so these are either annotation slips
+or an over-strict judge (a native speaker accepted #29; see native_speaker_1.md).

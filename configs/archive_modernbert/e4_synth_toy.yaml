@@ -4,7 +4,7 @@ model_revision: 0bf738233da3c1bd32bc88cdbeb2c2c01dbac0eb   # pinned for reproduc
 
 train_files: [data/out/train.jsonl, data/out/synth_toy_train.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/e4
+output_dir: runs/archive_modernbert/e4
 
 seed: 13
 max_length: 256

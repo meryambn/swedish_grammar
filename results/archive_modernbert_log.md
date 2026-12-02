@@ -1,3 +1,6 @@
+> First-round log (ModernBERT-base), written before the experiments were renumbered.
+> Old → new: E2 → E1 (DaLAJ), E3 → E2 (+ synthetic errors). E0 and E4–E7 keep their numbers.
+
 
 ## E0 starter baseline on toy_test (2026-11-27)
 

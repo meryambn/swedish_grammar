@@ -1,10 +1,10 @@
-# E3-len with Nordic ELECTRA-small, seed 13: DaLAJ + synthetic errors whose lengths match the correct texts (python -m data.build_synthetic --weights uniform --split train --n 15000 --length-match).
+# E1 with Nordic ELECTRA-small, seed 13: DaLAJ only.
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 
-train_files: [data/out/train.jsonl, data/out/synth_uniform_len_train.jsonl]
+train_files: [data/out/train.jsonl]
 dev_file: data/out/dev.jsonl        # used to pick the best checkpoint
-output_dir: runs/nordic/e3len_s13
+output_dir: runs/nordic/e1_s13
 
 seed: 13
 max_length: 256

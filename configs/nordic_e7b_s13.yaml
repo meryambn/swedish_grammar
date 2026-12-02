@@ -1,4 +1,4 @@
-# E7B with Nordic ELECTRA-small, seed 13: E3 + Swedish, Danish, Norwegian Bokmål ScaLA.
+# E7b with Nordic ELECTRA-small, seed 13: E2 + Swedish, Danish, Norwegian Bokmål ScaLA.
 model_name: jonfd/electra-small-nordic
 model_revision: fb032b455f0e64897fbe56d1933afe4a5900dc9c   # pinned for reproducibility
 
