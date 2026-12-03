@@ -5,7 +5,7 @@
 <title>Swedish grammaticality scoring</title>
 <style>
   @page { size: A4; margin: 1.6cm 1.7cm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 10.2pt; line-height: 1.27; color: #000; margin: 0; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10.1pt; line-height: 1.24; color: #000; margin: 0; }
   h1 { font-size: 14.5pt; text-align: center; margin: 0 0 3pt; }
   .meta { text-align: center; font-size: 9pt; margin-bottom: 7pt; }
   .meta a { color: #000; }
@@ -105,7 +105,9 @@ before training. Cross-validated toy train rises by 0.012 (CI 0.000 to +0.026) a
 learner dev by 0.008 (+0.003 to +0.013), but learner <i>test</i> only by 0.001 (&minus;0.003 to +0.006). So M6 is slightly
 better on toy-style text, where the gain is probably too optimistic, and about equal on learner text.</li>
 <li><b>What did not work.</b> Round-trip translations (OPUS-MT; Tiedemann and Thottingal, 2020) labelled as poor: most
-are grammatical, so they add noise (learner sentences 0.480 vs 0.498, one seed).  Averaging three seeds' scores adds
+are grammatical, so they add noise (learner sentences 0.480 vs 0.498, one seed). Adding
+Swedish, Danish and Norwegian sentences with deleted or swapped words (ScaLA; Nielsen, 2023) lowers DaLAJ dev (0.712 vs
+0.727, one seed), probably because correct Danish or Norwegian is often incorrect Swedish. Averaging three seeds' scores adds
 about 0.02 on the toy test (with M4) but triples the compute, so it is not used.</li>
 </ul>
 
@@ -156,6 +158,7 @@ experiments and the choice of error types.</p>
 <h2>References</h2>
 <p>Clark, K., Luong, M.-T., Le, Q. V., Manning, C. D. (2020). ELECTRA: Pre-training text encoders as discriminators rather than generators. ICLR.</p>
 <p>Malmsten, M., Börjeson, L., Haffenden, C. (2020). Playing with words at the National Library of Sweden &ndash; Making a Swedish BERT. arXiv:2007.01658.</p>
+<p>Nielsen, D. S. (2023). ScandEval: A benchmark for Scandinavian natural language processing. NoDaLiDa.</p>
 <p>Tiedemann, J., Thottingal, S. (2020). OPUS-MT &ndash; Building open translation services for the world. EAMT.</p>
 <p>Volodina, E., Mohammed, Y. A., Berdicevskis, A., Bouma, G., Öhman, J. (2023). DaLAJ-GED &ndash; a dataset for grammatical error detection tasks on Swedish. NLP4CALL.</p>
 <p>Warner, B., et al. (2024). Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference. arXiv:2412.13663.</p>
