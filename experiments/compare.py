@@ -29,7 +29,8 @@ def load_pred(path: Path, rows: list[dict]) -> np.ndarray:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--a", required=True, type=Path, nargs="+", help="predictions of the reference model (one file per seed)")
+    ap.add_argument("--a", required=True, type=Path, nargs="+",
+                    help="predictions of the reference model (one file per seed)")
     ap.add_argument("--b", required=True, type=Path, nargs="+", help="predictions of the new model (one file per seed)")
     ap.add_argument("--split", required=True, help="toy_train, toy_test or a labeled JSONL path")
     args = ap.parse_args()

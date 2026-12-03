@@ -53,7 +53,8 @@ def report(rows: list[dict], pred: np.ndarray) -> str:
 
     lines += ["", "Good texts by length (false alarms = good texts scored below 0.5):", "",
               "| words | n | mean score | below 0.5 |", "|---|---|---|---|"]
-    lines += [f"| {b['words']} | {b['n']} | {b['mean_score']:.3f} | {b['below_0.5']:.1%} |" for b in false_alarms(rows, pred)]
+    lines += [f"| {b['words']} | {b['n']} | {b['mean_score']:.3f} | {b['below_0.5']:.1%} |"
+              for b in false_alarms(rows, pred)]
     return "\n".join(lines)
 
 

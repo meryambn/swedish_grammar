@@ -7,7 +7,6 @@ A run folder named <experiment>_s<seed> (e.g. e3_s15) counts as one seed of <exp
 """
 
 import argparse
-import json
 from collections import defaultdict
 from pathlib import Path
 
@@ -44,7 +43,10 @@ def main() -> None:
         cells = []
         for name, (suffix, _) in SETS.items():
             files = [d / f"scores_{suffix}.jsonl" for d in dirs]
-            if not all(f.exists() for f in files):
+            # models trained on the toy train texts: their toy train score is not a test (see toy_cv.py)
+            seen_toy = name == "toy train" and any("toy_cv" in (d / "config.yaml").read_text(encoding="utf-8")
+                                                   for d in dirs if (d / "config.yaml").exists())
+            if seen_toy or not all(f.exists() for f in files):
                 cells.append("—")
                 continue
             preds = [load_pred(f, gold[name]) for f in files]

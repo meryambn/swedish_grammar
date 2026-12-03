@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swedish grammaticality scoring</title>
+<style>
+  @page { size: A4; margin: 1.6cm 1.7cm; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10.2pt; line-height: 1.27; color: #000; margin: 0; }
+  h1 { font-size: 14.5pt; text-align: center; margin: 0 0 3pt; }
+  .meta { text-align: center; font-size: 9pt; margin-bottom: 7pt; }
+  .meta a { color: #000; }
+  h2 { font-size: 11pt; margin: 8pt 0 2pt; }
+  p { margin: 0 0 4pt; text-align: justify; }
+  ul { margin: 0 0 4pt; padding-left: 14pt; }
+  li { margin: 0 0 1.5pt; text-align: justify; }
+  table { border-collapse: collapse; font-size: 8.8pt; margin: 3pt auto 3pt; }
+  th, td { padding: 1.2pt 5pt; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-top: 1px solid #000; border-bottom: 0.6px solid #000; font-weight: bold; }
+  tbody tr:last-child td { border-bottom: 1px solid #000; }
+  tr.final td { font-weight: bold; }
+  .cap { font-size: 8.6pt; text-align: center; margin: 0 0 5pt; }
+  .sv { font-style: italic; }
+  .refs { font-size: 8.4pt; }
+  .refs p { margin: 0 0 1.5pt; text-align: left; }
+</style>
+</head>
+<body>
+
+<h1>Scoring Swedish grammaticality with a Swedish encoder and synthetic errors</h1>
+<div class="meta">Meriem Benalia &middot;
+Code <a href="https://github.com/meryambn/swedish_grammar">github.com/meryambn/swedish_grammar</a> &middot;
+Model <a href="https://huggingface.co/mimibn/swedish-grammar-kbbert">mimibn/swedish-grammar-kbbert</a> &middot;
+Data <a href="https://huggingface.co/datasets/mimibn/swedish-grammaticality-data">mimibn/swedish-grammaticality-data</a></div>
+
+<p><b>Result.</b> The submitted model scores <b>0.864 Spearman and 0.980 ROC-AUC</b> on the toy test (starter baseline:
+0.528 and 0.783). This is one model (M6, seed 15); the mean of three training runs is 0.872 and 0.979.</p>
+
+<h2>1 Approach</h2>
+<p>I fine-tune a Swedish encoder as a regressor: one output on the pooled [CLS] vector, trained with mean squared
+error and clamped to [0, 1]. An encoder reads the whole sentence at once, which suits one-word errors and keeps
+prediction fast. The starter's frozen, averaged embeddings blur such errors. I did not try a
+decoder: I expected it to be slower.</p>
+<p>The final model is <b>KB-BERT</b> (Malmsten et al., 2020; 125M parameters), trained in two stages: first on real
+learner errors plus synthetic errors, then briefly on the task's 478 toy training examples. With my settings, AI
+Sweden's ModernBERT-base (Warner et al., 2024) collapsed to a near-constant output in 3 of 9 runs, so I chose the
+training data with the small Nordic ELECTRA-small (22M; ELECTRA: Clark et al., 2020) and then moved to KB-BERT,
+which scored higher on every set. <code>predict.py</code> runs BERT in about 60 lines of plain PyTorch instead of
+importing <code>transformers</code>, which halves the time on 120 texts with the same scores.</p>
+
+<h2>2 Data</h2>
+<ul>
+<li><b>DaLAJ-GED</b> (Volodina et al., 2023; CC BY 4.0): learner sentences with one error, their corrected
+versions, and coursebook sentences. I pair each error with its corrected sentence and remove exact
+texts and sentence families shared between splits (35,125 training texts remain; 16 match a dev or test text if
+punctuation and capitals are ignored). 72% of the correct texts are coursebook sentences, which are never incorrect,
+so a model can partly learn their <i>style</i>; I therefore also report the learner sentences alone.</li>
+<li><b>Synthetic errors:</b> word-pattern rules put errors into correct DaLAJ sentences, so each broken text has a
+correct twin. Ten rules follow the toy data's error types (<span class="sv">kan spela &rarr; kan spelar</span>,
+<span class="sv">väntar på &rarr; väntar för</span>, word order, gender, &hellip;) and give 15,000 texts. Six later
+rules give 1,448 more: tense against a time phrase (<span class="sv">förra veckan gick jag &rarr; går jag</span>),
+comparative (<span class="sv">yngre &rarr; mer ung</span>), plural form (<span class="sv">månader &rarr;
+månadar</span>), reflexive (<span class="sv">jag kände mig &rarr; sig</span>), plural agreement and prepositions.
+Broken texts were at first longer than correct ones, a shortcut, so lengths are matched. Native speakers checked a sample from the first ten rules.</li>
+<li><b>Labels:</b> the toy data's mean score for 0 / 1 / 2 / 3 errors (0.953 / 0.393 / 0.224 / 0.094).</li>
+<li><b>Toy stage:</b> the 478 toy training texts with their own human scores. All training data is
+published; the toy file is credited to the task's starter repository.</li>
+</ul>
+
+<h2>3 Experiments</h2>
+<p><b>Metrics.</b> The two main metrics are those of the task's <code>evaluate.py</code>. <i>Spearman</i> correlation compares the
+ranking of my scores with the ranking of the gold scores (1 = same order). <i>ROC-AUC</i> is the probability that a random
+correct text scores above a random incorrect one (0.5 = chance). Speed is texts per minute for the whole
+<code>predict.py</code> run. I also report <i>pair accuracy</i> (how often a correct text scores above its own broken
+copy), <i>false alarms</i> (correct texts scoring below 0.5) and Spearman on incorrect texts only.</p>
+<p><b>How I evaluate.</b> I use: the toy test (120 texts, so differences below ~0.03 may be
+noise); toy train (478), by 5-fold cross-validation whenever it is trained on; DaLAJ dev, which picks the checkpoint
+and the seed; and DaLAJ's learner sentences, which have no coursebook shortcut. Main experiments use three seeds. The
+95% confidence intervals (CI) come from a bootstrap: I resample the test texts (whole groups where they exist) many
+times and keep the middle 95% of the results; a difference whose CI includes 0 may be luck. Training randomness is not
+included; <code>EXPERIMENTS.md</code> in the repository lists the other runs. The toy test was never trained on, but it influenced development (see the six rules below).</p>
+
+<table>
+<thead><tr><th>Spearman (ROC-AUC), mean of 3 seeds</th><th>Toy test</th><th>Toy train</th><th>DaLAJ dev</th><th>DaLAJ test, learner only</th></tr></thead>
+<tbody>
+<tr><td>M0 starter baseline (frozen ModernBERT-large + SVR)</td><td>0.528 (0.783)</td><td>&mdash;</td><td>0.523 (0.802)</td><td>0.350 (0.744)</td></tr>
+<tr><td>M1 ELECTRA-small, DaLAJ</td><td>0.772 (0.929)</td><td>0.740 (0.929)</td><td>0.733 (0.923)</td><td>0.495 (0.846)</td></tr>
+<tr><td>M2 ELECTRA-small, DaLAJ + synthetic (10 rules)</td><td>0.790 (0.938)</td><td>0.774 (0.955)</td><td>0.723 (0.917)</td><td>0.499 (0.849)</td></tr>
+<tr><td>M3 KB-BERT, same data as M2</td><td>0.825 (0.954)</td><td>0.806 (0.972)</td><td>0.761 (0.939)</td><td>0.528 (0.869)</td></tr>
+<tr><td>M4 = M3 + toy stage</td><td>0.855 (0.961)</td><td>0.836 (0.982)*</td><td>0.743 (0.929)</td><td>0.530 (0.870)</td></tr>
+<tr class="final"><td>M6 = M4 with six more rules (final)</td><td>0.872 (0.979)</td><td>0.849 (0.989)*</td><td>0.748 (0.932)</td><td>0.531 (0.871)</td></tr>
+</tbody></table>
+<div class="cap">Table 1. Main results. * cross-validated: each toy train text is scored by a model trained without it.</div>
+
+<ul>
+<li><b>Synthetic errors</b> (M2 vs M1) help on toy-style text: toy train +0.034 (95% CI +0.011 to +0.060). DaLAJ test
+drops by 0.013, probably because they remove part of the coursebook shortcut; learner sentences are unchanged.</li>
+<li><b>A larger encoder</b> (M3 vs M2, same data): DaLAJ dev +0.038, learner sentences +0.029.</li>
+<li><b>Toy stage</b> (M4 vs M3, settings fixed in advance): cross-validated toy train +0.031 (CI +0.017 to +0.045). DaLAJ
+dev drops by 0.018; learner sentences are unchanged.</li>
+<li><b>Six more rules</b> (M6 vs M4). I started them to raise the toy-test ROC-AUC, and chose the error types from
+toy-train mistakes. A first version (M5) was rejected: its word lists held exact toy-train mistakes, and learner dev fell
+by 0.003 although my rule said it must not drop. For M6 I removed those words and doubtful swaps, and wrote the rule
+before training. Cross-validated toy train rises by 0.012 (CI 0.000 to +0.026) and ROC-AUC by 0.007 (0.000 to +0.014);
+learner dev by 0.008 (+0.003 to +0.013), but learner <i>test</i> only by 0.001 (&minus;0.003 to +0.006). So M6 is slightly
+better on toy-style text, where the gain is probably too optimistic, and about equal on learner text.</li>
+<li><b>What did not work.</b> Round-trip translations (OPUS-MT; Tiedemann and Thottingal, 2020) labelled as poor: most
+are grammatical, so they add noise (learner sentences 0.480 vs 0.498, one seed).  Averaging three seeds' scores adds
+about 0.02 on the toy test (with M4) but triples the compute, so it is not used.</li>
+</ul>
+
+<h2>4 Results</h2>
+<p>The submitted model is M6, seed 15, chosen as the best of three on DaLAJ dev. Toy test: 0.864 (95% CI
+0.795&ndash;0.905) and 0.980 (0.944&ndash;0.999); the CIs are probably slightly too narrow, because the toy test has no
+group labels. Cross-validated toy train 0.835
+/ 0.981; DaLAJ test 0.761 / 0.939; its learner sentences 0.537 / 0.875. Pair accuracy is 92.8% on
+DaLAJ test (1,687 pairs); on cross-validated toy train it is 100% for M6 (159 pairs), probably too optimistic, against
+99.4% for M4 (both means of 3 seeds). Training takes 5&ndash;6 minutes (stage 1)
+plus about 10&ndash;15 seconds (stage 2) on a laptop GPU.</p>
+<p><b>Reproducibility.</b> All seeds are fixed (training 13, 14, 15; synthetic data 13; cross-validation folds 0), and
+library versions and the base model revision are pinned. Training M6 again with seed 15 on the same laptop gave exactly
+the same weights and toy-test scores; other hardware may give small differences. The README lists the commands.</p>
+
+<table>
+<thead><tr><th>Whole <code>predict.py</code> run, model cached</th><th>120 toy texts</th><th>4,335 DaLAJ test texts</th></tr></thead>
+<tbody>
+<tr><td>M5 (same size as M6), CPU</td><td>2.9 s &middot; 2,500 /min</td><td>45 s &middot; 5,800 /min</td></tr>
+<tr><td>M5 (same size as M6), GPU</td><td>2.2 s &middot; 3,200 /min</td><td>3.6 s &middot; 73,000 /min</td></tr>
+<tr><td>Starter baseline, same laptop</td><td>10.2 s &middot; 700 /min</td><td>&mdash;</td></tr>
+</tbody></table>
+<div class="cap">Table 2. Speed including start-up and model loading; medians of 3&ndash;5 runs (baseline: best time). Laptop: Intel Core
+Ultra 9 185H, 64 GB RAM, RTX 2000 Ada, plugged in. Timings vary by session: 38&ndash;116 s for 4,335 texts on CPU, 10&ndash;47 s for the
+baseline. Side by side on battery (120 texts, CPU): M6 5.5 s, baseline 22 s.</div>
+
+<h2>5 Limitations</h2>
+<ul>
+<li><b>Missed errors</b> (sentences in no training file; score of the wrong version, the correct one scores
+0.94&ndash;0.98): infinitive for imperative (<span class="sv">Stänga dörren när du går</span> 0.98), word choice
+(<span class="sv">Han tog ett misstag</span> 0.92), past tense with a future phrase (<span class="sv">Nästa vecka åkte
+vi till Göteborg</span> 0.94). Caught: <span class="sv">Om det regnar vi stannar hemma</span> 0.37.</li>
+<li><b>False alarms.</b> Some correct texts score low, e.g. <span class="sv">Glöm inte att stänga fönstret innan du
+går</span> (0.40 in cross-validation). On DaLAJ test, 2% of correct texts under 10 words score below 0.5,
+but 8% of those with 20 words or more. Inputs are cut at 256 tokens.</li>
+<li><b>Degrees of error.</b> Among incorrect texts only, Spearman is 0.53 (cross-validated toy train, mean of 3 seeds):
+the model separates correct from incorrect better than it grades severity.</li>
+<li><b>Data.</b> The rules follow the written norm, which everyday Swedish does not always do (subject <span
+class="sv">dem</span>), and some outputs of the six later rules may be acceptable Swedish.</li>
+<li><b>Evaluation.</b> The toy data guided several rounds of work, so its scores may be optimistic. 27 of the 120 toy
+test texts closely resemble a toy training text; without them the score is not lower (0.882).</li>
+</ul>
+
+<p style="font-size:8.6pt">I do not speak Swedish. I used an AI assistant, including for the Swedish language, the
+experiments and the choice of error types.</p>
+
+<div class="refs">
+<h2>References</h2>
+<p>Clark, K., Luong, M.-T., Le, Q. V., Manning, C. D. (2020). ELECTRA: Pre-training text encoders as discriminators rather than generators. ICLR.</p>
+<p>Malmsten, M., Börjeson, L., Haffenden, C. (2020). Playing with words at the National Library of Sweden &ndash; Making a Swedish BERT. arXiv:2007.01658.</p>
+<p>Tiedemann, J., Thottingal, S. (2020). OPUS-MT &ndash; Building open translation services for the world. EAMT.</p>
+<p>Volodina, E., Mohammed, Y. A., Berdicevskis, A., Bouma, G., Öhman, J. (2023). DaLAJ-GED &ndash; a dataset for grammatical error detection tasks on Swedish. NLP4CALL.</p>
+<p>Warner, B., et al. (2024). Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference. arXiv:2412.13663.</p>
+<p>Models: <code>KBLab/bert-base-swedish-cased</code>, <code>jonfd/electra-small-nordic</code>, <code>AI-Sweden-Models/ModernBERT-base</code> (Hugging Face).</p>
+</div>
+
+</body>
+</html>

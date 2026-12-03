@@ -25,7 +25,8 @@ ERROR_TYPES: list[tuple[str, list[str]]] = [
     ("plural", ["plural"]),
     ("verb_form", ["verb form", "tense", "infinitive", "imperative", "auxiliary", "passive", "brukade"]),
     ("missing_or_extra_word", ["missing", "superfluous", "without conjunction"]),
-    ("lexical", ["calque", "anglicism", "means", "comparative", "superlative", "adverb form", "adverbial form", "wrong form"]),
+    ("lexical", ["calque", "anglicism", "means", "comparative", "superlative", "adverb form",
+                 "adverbial form", "wrong form"]),
 ]
 
 

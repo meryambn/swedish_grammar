@@ -1,4 +1,4 @@
-"""Rule-based Swedish grammatical errors, used to make synthetic training data (E2, E4).
+"""Rule-based Swedish grammatical errors, used to make synthetic training data.
 
 Each rule takes a correct sentence and introduces ONE error of one type from the toy
 data's taxonomy (data/error_types.py). Rules are word patterns, not a parser: they are
@@ -7,7 +7,12 @@ fast and easy to inspect, at the cost of some noise (a few outputs stay grammati
     corruptor = Corruptor(vocabulary)
     corruptor.apply("Det är viktigt.", "agreement", rng)  ->  ("Det är viktig.", "agreement: 'viktigt' -> 'viktig'")
 
-Not covered (need meaning or a lexicon): plural, lexical, garbled. ~7% of toy errors.
+Not covered by the first 10 rules (need meaning or a lexicon): plural, lexical, garbled. ~7% of toy errors.
+
+Corruptor(vocabulary, new_rules=True) adds 6 rules (E11) for error types the model kept missing: tense against a
+time phrase, comparative with 'mer', plural form, reflexive 'sig', plural agreement of a predicative adjective,
+and more prepositions. They use small word lists (common words only). Words that occur in the toy train errors
+of the same type are left out, and so are swaps that can give correct Swedish.
 """
 
 import re
@@ -41,6 +46,45 @@ FUNCTION_WORDS = (SUBJECT | set(PRONOUN_SWAP) | set(GENDER_SWAP) | set(PREPOSITI
                   | {"och", "men", "eller", "så", "för", "där", "här", "vad", "vem", "hur", "varför",
                      "vilken", "vilket", "vilka", "är", "var", "har", "hade", "det", "den"})
 
+# --- word lists for the 6 new rules (E11) -------------------------------------------------------
+PAST_TIME = re.compile(r"\b(i går|igår|i förrgår|i fjol|förra (veckan|året|månaden|sommaren|vintern|våren|"
+                       r"hösten|helgen)|för \w+ \w+ sedan)\b", re.IGNORECASE)
+FUTURE_TIME = re.compile(r"\b(i morgon|imorgon|i övermorgon|nästa (vecka|år|månad|sommar|vinter|vår|höst|helg))\b",
+                         re.IGNORECASE)
+STRONG_PAST = {"var": "är", "hade": "har", "gick": "går", "kom": "kommer", "åt": "äter", "tog": "tar",
+               "gav": "ger", "fick": "får", "sa": "säger", "sade": "säger", "blev": "blir", "satt": "sitter",
+               "låg": "ligger", "stod": "står", "drack": "dricker", "skrev": "skriver", "bodde": "bor",
+               "gjorde": "gör", "visste": "vet", "sov": "sover", "sprang": "springer", "drog": "drar",
+               "fanns": "finns", "lät": "låter", "sjöng": "sjunger", "flög": "flyger",
+               "träffade": "träffar", "köpte": "köper", "åkte": "åker"}
+STRONG_PRESENT = {pres: past for past, pres in STRONG_PAST.items() if past != "sade"}
+STRONG_PRESENT |= {"ser": "såg", "reser": "reste"}
+SUBJECT_LIKE = SUBJECT | {"det", "den"}
+COPULA = {"är", "var", "blir", "blev", "vara", "bli", "varit", "blivit"}
+DEGREE = {"mycket", "lite", "något", "ännu", "betydligt", "allt", "långt", "ju"}
+IRREGULAR_COMPARATIVE = {"yngre": "ung", "större": "stor", "mindre": "liten", "bättre": "bra",
+                         "sämre": "dålig", "högre": "hög", "längre": "lång", "tyngre": "tung", "lägre": "låg"}
+IRREGULAR_PLURAL = {"män": "mannar", "fötter": "fotar", "händer": "handar", "städer": "stadar", "länder": "landar",
+                    "döttrar": "dottrar", "söner": "sonar", "tänder": "tandar", "nätter": "nattar",
+                    "ögon": "ögonar", "öron": "öronar", "bönder": "bondar", "rötter": "rotar", "möss": "mössar"}
+SKIP_PLURALS = {"bröder", "böcker"}   # in the toy train errors
+COUNTERS = {"två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "tolv", "tjugo", "många", "flera",
+            "några", "alla", "olika", "fler", "båda", "bägge", "dessa", "mina", "dina", "sina", "våra", "era"}
+NUMBERS = {"två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv", "tjugo"}
+# verbs that only occur with 'sig' ('bete sig'); verbs that can take an object ('känna honom') are left out
+REFLEXIVE_VERBS = ("befinn", "befann", "bete", "betedde", "närma", "förälska")
+OBJECT_PRONOUNS = ["honom", "henne", "dem"]
+SAME_PERSON = {"mig": "jag", "dig": "du", "oss": "vi"}
+# more words that require one preposition (same format as GOVERNED), and prepositions fixed to a noun
+GOVERNED_MORE = {"duktig": "på", "dålig": "på", "svara": "på", "svarade": "på",
+                 "arg": "på", "sur": "på", "sugen": "på", "bjud": "på", "förälskad": "i",
+                 "påminn": "om", "överens": "om"}
+FIXED_PLACE = {"jobbet": "på", "bio": "på", "semester": "på", "morgonen": "på",
+               "kvällen": "på", "eftermiddagen": "på"}
+ADJECTIVE_STEM = {"gamla": "gammal", "lugna": "lugn", "små": "liten"}
+DROPPABLE = {"lyssna", "titta", "längta", "satsa", "skratta"}   # 'lyssnar på musik' -> 'lyssnar musik'
+NOT_ADJECTIVES = {"hemma", "borta", "sedan", "kvar", "båda"} | NUMBERS
+
 WORD = re.compile(r"([^\W\d_]+)([.,!?;:]*)")  # a word, optionally followed by punctuation
 
 
@@ -67,7 +111,7 @@ Edit = tuple[list[str], str]  # new tokens, description of the error
 
 
 class Corruptor:
-    def __init__(self, sentences: list[str]):
+    def __init__(self, sentences: list[str], new_rules: bool = False):
         # word frequencies, used to split compounds only into real words
         self.vocab = Counter(w.lower() for s in sentences for w in re.findall(r"[^\W\d_]+", s))
         self.rules = {
@@ -82,6 +126,17 @@ class Corruptor:
             "compound": self.compound,
             "missing_or_extra_word": self.missing_or_extra_word,
         }
+        self.new_rules = {}
+        if new_rules:
+            self.new_rules = {
+                "tense": self.tense,
+                "comparative": self.comparative,
+                "plural": self.plural,
+                "reflexive": self.reflexive,
+                "predicative_agreement": self.predicative_agreement,
+                "preposition_more": self.preposition_more,
+            }
+            self.rules |= self.new_rules
 
     def applicable(self, text: str) -> list[str]:
         """Error types that have at least one place to apply in this text."""
@@ -250,4 +305,130 @@ class Corruptor:
             if low(t) in MODALS and nxt and nxt[0].lower().endswith("a") and nxt[0].lower() not in FUNCTION_WORDS:
                 out = tokens[:i + 1] + ["att"] + tokens[i + 1:]
                 edits.append((out, f"'att' inserted after '{t}'"))               # kan spela -> kan att spela
+        return edits
+
+    # --- new rules (E11) ---------------------------------------------------------------------
+    @staticmethod
+    def _next_word(tokens, i) -> str:
+        nxt = split_word(tokens[i + 1]) if i + 1 < len(tokens) else None
+        return nxt[0].lower() if nxt else ""
+
+    @staticmethod
+    def _same_clause(tokens, i, phrase) -> bool:
+        """No punctuation or conjunction between the verb at i and the time phrase: elsewhere another tense may
+        be right ('Jag ringde henne i går, och hon verkar orolig')."""
+        n = len(phrase.split())
+        words = [low(t).strip(".,!?;:") for t in tokens]
+        for k in range(len(tokens) - n + 1):
+            if " ".join(words[k:k + n]) == phrase.lower():
+                gap = tokens[i:k] if i < k else tokens[k + n - 1:i]
+                inner = words[i + 1:k] if i < k else words[k + n:i]
+                return all(plain(t) for t in gap) and not set(inner) & (SUBORDINATORS | {"och", "men", "för", "så"})
+        return False
+
+    def tense(self, tokens, rng) -> list[Edit]:
+        """Present tense next to a past time phrase, past next to a future one: 'I går åt vi' -> 'I går äter vi'.
+        Only finite verbs (next to a subject pronoun), so the change is always a tense error."""
+        text = " ".join(tokens)
+        past, future = PAST_TIME.search(text), FUTURE_TIME.search(text)
+        if not (past or future) or (past and future):
+            return []
+        edits = []
+        for i, w, lw in self._words(tokens):
+            prev = low(tokens[i - 1]) if i else ""
+            if not (prev in SUBJECT_LIKE or self._next_word(tokens, i) in SUBJECT):
+                continue
+            new = None
+            if not self._same_clause(tokens, i, (past or future).group(0)):
+                continue
+            if past:
+                if lw in STRONG_PAST:
+                    new = STRONG_PAST[lw]
+                elif lw.endswith("ade") and len(lw) >= 6 and lw not in FUNCTION_WORDS:
+                    new = lw[:-3] + "ar"                                         # spelade -> spelar
+            elif lw in STRONG_PRESENT:
+                new = STRONG_PRESENT[lw]
+            elif lw.endswith("ar") and len(lw) >= 5 and lw not in FUNCTION_WORDS:
+                new = lw[:-2] + "ade"                                            # spelar -> spelade
+            if new:
+                edits.append(self._replace(tokens, i, new))
+        return edits
+
+    def comparative(self, tokens, rng) -> list[Edit]:
+        """'yngre' -> 'mer ung'."""
+        return [self._replace(tokens, i, "mer " + IRREGULAR_COMPARATIVE[lw]) for i, w, lw in self._words(tokens)
+                if lw in IRREGULAR_COMPARATIVE
+                and (self._next_word(tokens, i) == "än" or (i and low(tokens[i - 1]) in COPULA | DEGREE))]
+
+    def plural(self, tokens, rng) -> list[Edit]:
+        """Wrong plural ending: 'två söner' -> 'två sonar', 'många bilar' -> 'många biler'."""
+        edits = []
+        for i, w, lw in self._words(tokens):
+            if lw in SKIP_PLURALS:
+                continue
+            if lw in IRREGULAR_PLURAL:
+                edits.append(self._replace(tokens, i, IRREGULAR_PLURAL[lw]))
+                continue
+            prev = low(tokens[i - 1]) if i else ""
+            prev2 = low(tokens[i - 2]) if i > 1 else ""
+            after_counter = prev in COUNTERS or (prev2 in COUNTERS and prev.endswith("a") and plain(tokens[i - 1]))
+            if not after_counter or len(lw) < 5 or lw in FUNCTION_WORDS:
+                continue
+            for old, new in (("or", "ar"), ("ar", "er"), ("er", "ar")):           # flickor -> flickar
+                if lw.endswith(old):
+                    edits.append(self._replace(tokens, i, lw[:-2] + new))
+                    break
+        return edits
+
+    def reflexive(self, tokens, rng) -> list[Edit]:
+        """Wrong reflexive: 'jag känner mig' -> 'jag känner sig', 'man kan bete sig' -> 'man kan bete honom'."""
+        edits = []
+        for i, w, lw in self._words(tokens):
+            if i < 2 or not all(plain(t) for t in tokens[i - 2:i]):
+                continue
+            before = [low(t) for t in tokens[i - 2:i]]
+            if lw == "sig" and any(b.startswith(REFLEXIVE_VERBS) for b in before):
+                edits.append(self._replace(tokens, i, rng.choice(OBJECT_PRONOUNS)))
+            elif SAME_PERSON.get(lw) in before:
+                edits.append(self._replace(tokens, i, "sig"))
+        return edits
+
+    def predicative_agreement(self, tokens, rng) -> list[Edit]:
+        """Singular adjective after a plural subject: 'Vi var tvungna' -> 'Vi var tvungen', 'De är trötta' ->
+        'De är trött'."""
+        edits = []
+        for i, w, lw in self._words(tokens):
+            if i < 2 or low(tokens[i - 2]) not in {"vi", "de", "ni"} or low(tokens[i - 1]) not in COPULA:
+                continue
+            if not lw.endswith("a") or len(lw) < 4 or lw in FUNCTION_WORDS | NOT_ADJECTIVES:
+                continue
+            if lw in ADJECTIVE_STEM:
+                new = ADJECTIVE_STEM[lw]
+            elif lw[-3] not in "aeiouyåäö" and lw[-2] in "nlr":                     # tvungna, enkla, säkra
+                new = lw[:-2] + {"n": "en", "l": "el", "r": "er"}[lw[-2]]
+            else:
+                new = lw[:-1]                                                     # trötta -> trött
+            edits.append(self._replace(tokens, i, new))
+        return edits
+
+    def preposition_more(self, tokens, rng) -> list[Edit]:
+        """More preposition errors: a required preposition swapped ('arg på' -> 'arg vid') or dropped ('lyssnar på
+        musik' -> 'lyssnar musik'), and fixed expressions ('på kvällen' -> 'i kvällen')."""
+        edits = []
+        governed = {**GOVERNED, **GOVERNED_MORE}
+        for i in range(1, len(tokens) - 1):
+            prep, head = low(tokens[i]), low(tokens[i - 1])
+            if not (plain(tokens[i]) and plain(tokens[i - 1])):
+                continue
+            stems = [s for s, p in governed.items() if p == prep and head.startswith(s) and len(head) - len(s) <= 3]
+            if stems:
+                if any(s in GOVERNED_MORE for s in stems):           # (GOVERNED swaps are the base rule's job)
+                    edits.append(self._replace(tokens, i, rng.choice([q for q in PREPOSITIONS if q != prep])))
+                if split_word(tokens[i + 1]) and any(s in DROPPABLE for s in stems):
+                    edits.append(self._delete(tokens, i))
+            nxt = self._next_word(tokens, i)
+            if nxt in {"en", "ett"} and plain(tokens[i + 1]):
+                nxt = self._next_word(tokens, i + 1)                              # 'på en ...'
+            if FIXED_PLACE.get(nxt) == prep:
+                edits.append(self._replace(tokens, i, "i"))
         return edits

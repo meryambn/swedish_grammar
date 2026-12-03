@@ -65,7 +65,8 @@ def score(incorrect: set[int], unsure: set[int]) -> None:
         if rule != "control (correct)":
             total[0] += bad
             total[1] += judged
-        print(f"| {rule} | {bad} | {ok} | {uns} | {bad / judged:.0%} |" if judged else f"| {rule} | {bad} | {ok} | {uns} | n/a |")
+        precision = f"{bad / judged:.0%}" if judged else "n/a"
+        print(f"| {rule} | {bad} | {ok} | {uns} | {precision} |")
     print(f"\nall rules: {total[0]}/{total[1]} = {total[0] / total[1]:.0%} of rule outputs judged ungrammatical"
           "\n(for the control row, 'judged incorrect' should be 0: those sentences are correct)")
 

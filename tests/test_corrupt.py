@@ -59,3 +59,40 @@ def test_two_errors_never_edit_the_same_word():
     after_first = track_edit("Han tog sin bil".split(), "Han tog sitt bil".split(), [True] * 4)
     assert track_edit("Han tog sitt bil".split(), "Han tog hans bil".split(), after_first) is None
     assert track_edit("Han tog sitt bil".split(), "Honom tog sitt bil".split(), after_first) == [False, True, False, True]
+
+
+N = Corruptor(["a"], new_rules=True)   # with the 6 new rules (E11)
+
+
+@pytest.mark.parametrize("error_type, text, expected", [
+    ("tense", "I går åt vi pizza.", "I går äter vi pizza."),
+    ("tense", "Vi spelade fotboll i går.", "Vi spelar fotboll i går."),
+    ("comparative", "Hon är yngre än sin bror.", "Hon är mer ung än sin bror."),
+    ("plural", "Han har två söner.", "Han har två sonar."),
+    ("plural", "Jag har många bilar.", "Jag har många biler."),
+    ("reflexive", "Jag känner mig trött.", "Jag känner sig trött."),
+    ("predicative_agreement", "Vi var tvungna att stanna.", "Vi var tvungen att stanna."),
+    ("preposition_more", "Vi sover på kvällen.", "Vi sover i kvällen."),
+])
+def test_new_rule(error_type, text, expected):
+    new, description = N.apply(text, error_type, Random(0))
+    assert description.startswith(error_type)
+    assert new == expected
+
+
+@pytest.mark.parametrize("error_type, text", [
+    ("tense", "Jag åt pizza."),                       # no time phrase: past tense is fine
+    ("tense", "Hon sov i går, och han verkade pigg."),   # only the clause with the time phrase may change
+    ("reflexive", "De sålde sitt hus."),              # 'deras' can be grammatical
+    ("reflexive", "Hon ångrade sig."),                # 'ångrade dem' is grammatical
+    ("reflexive", "Hon lärde sig simma."),            # 'lärde henne' is grammatical
+    ("predicative_agreement", "Vi var hemma."),       # not an adjective
+    ("plural", "Han har två bröder."),                # a word from the toy train errors
+])
+def test_new_rule_avoids_doubtful_swaps(error_type, text):
+    results = [" ".join(edit[0]) for edit in N.rules[error_type](text.split(), Random(0))]
+    assert not any("verkar" in r for r in results) if "verkade" in text else results == []
+
+
+def test_new_rules_are_off_by_default():
+    assert len(C.rules) == 10 and not C.new_rules and len(N.rules) == 16

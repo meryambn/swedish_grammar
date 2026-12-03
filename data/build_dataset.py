@@ -63,7 +63,8 @@ def main() -> None:
     # dev loses what is in test, train loses what is in dev or test.
     data["dev"], dropped_dev = remove_overlap(data["dev"], data["test"])
     data["train"], dropped_train = remove_overlap(data["train"], data["dev"] + data["test"])
-    print(f"removed overlap: {dropped_dev} dev texts (shared with test), {dropped_train} train texts (shared with dev/test)")
+    print(f"removed overlap: {dropped_dev} dev texts (shared with test), "
+          f"{dropped_train} train texts (shared with dev/test)")
 
     for split in SPLITS:
         records = data[split]

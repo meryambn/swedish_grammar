@@ -78,7 +78,8 @@ def main() -> None:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         poor = [r for r in records if r["label"] == "poor"]
         paired = sum(len(groups[r["group"]]) > 1 for r in poor)
-        print(f"wrote {path}: {len(records)} texts, {len(poor)} poor, {paired / len(poor):.0%} of them paired with their source")
+        print(f"wrote {path}: {len(records)} texts, {len(poor)} poor, "
+              f"{paired / len(poor):.0%} of them paired with their source")
 
 
 if __name__ == "__main__":

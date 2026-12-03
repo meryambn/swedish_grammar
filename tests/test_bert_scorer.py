@@ -10,7 +10,7 @@ from bert_scorer import BertScorer, is_bert
 
 TEXTS = ["Vi måste vänta på bussen.", "Vi måste vänta för bussen.", "Hej!",
          "Under natten föll det nästan en halv meter snö, och på morgonen var vägarna helt oframkomliga."]
-REAL_MODEL = Path("runs/nordic/e9kbbert_toy_s14/best")   # present after training E9 + toy; skipped otherwise
+REAL_MODEL = Path("runs/nordic/e11_toy_s15/best")   # present after training E11 + toy; skipped otherwise
 
 
 def transformers_scores(folder: Path, texts: list[str]) -> tuple[list, list]:

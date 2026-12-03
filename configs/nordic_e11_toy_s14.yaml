@@ -1,0 +1,16 @@
+# E11 + toy stage on all 478 toy train texts, seed 14; made by experiments/toy_cv.py (python -m experiments.toy_cv final --variant stage2 --seed 14 --base e11)
+batch_size: 16
+dev_file: data/out/dev.jsonl
+epochs: 5
+eval_steps: 250
+learning_rate: 2.0e-05
+max_length: 256
+model_name: runs/nordic/e11_s14/best
+model_revision: null
+output_dir: runs/nordic/e11_toy_s14
+seed: 14
+train_files:
+- data/out/toy_cv/toy_train_all.jsonl
+warmup_ratio: 0.1
+weight_decay: 0.01
+select_best: false

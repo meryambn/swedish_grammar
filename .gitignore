@@ -7,3 +7,5 @@ runs/
 scores*.jsonl
 .pytest_cache/
 hf_upload/
+configs/toy_cv/
+results/native_check/key.csv

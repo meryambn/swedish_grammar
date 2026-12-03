@@ -22,8 +22,8 @@ import torch
 from bert_scorer import BertScorer, is_bert
 from data.text_utils import normalize
 
-DEFAULT_MODEL = "mimibn/swedish-grammar-kbbert"     # final model: KB-BERT, E9 + toy stage, seed 14
-DEFAULT_REVISION = "91e333b0c610fd5ba89b4b788be357f1808f3c81"
+DEFAULT_MODEL = "mimibn/swedish-grammar-kbbert"     # final model: KB-BERT, E11 + toy stage, seed 15
+DEFAULT_REVISION = "7a072d7136c3917167280d599fa8a733b178912b"
 
 
 def local_folder(name: str) -> Path:
@@ -96,9 +96,9 @@ def main() -> None:
     n_empty = sum(not t for t in texts)
     if n_long or n_empty:   # the model was trained on single sentences; warn instead of failing
         print(f"warning: {n_long} text(s) longer than {args.max_length} tokens are cut off; "
-              f"{n_empty} empty text(s) get an arbitrary score", file=sys.stderr)
+              f"{n_empty} empty text(s) get score 0", file=sys.stderr)
     per_model = [score(texts, s, args.batch_size) for s in scorers]
-    scores = [sum(s) / len(s) for s in zip(*per_model)]
+    scores = [sum(s) / len(s) if t else 0.0 for t, s in zip(texts, zip(*per_model))]
     with open(args.output, "w", encoding="utf-8") as f:
         for r, s in zip(rows, scores):
             f.write(json.dumps({"id": r["id"], "score": round(s, 6)}) + "\n")

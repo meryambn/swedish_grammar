@@ -4,6 +4,7 @@
     python -m data.build_synthetic --weights toy     --split train --n 15000      # E4
     python -m data.build_synthetic --weights uniform --split train --n 15000 --length-match   # E3
     python -m data.build_synthetic --weights uniform --split dev --n 2000 --with-sources   # diagnostic dev set
+    python -m data.build_synthetic --weights uniform --split train --n 1500 --length-match --clean-new   # E11 extra
 
 --weights uniform : every error type equally often
 --weights toy     : error types in the proportions of the toy data (results/toy_error_distribution.json)
@@ -62,16 +63,19 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--with-sources", action="store_true")
     ap.add_argument("--length-match", action="store_true", help="match the length distribution of correct texts")
+    ap.add_argument("--clean-new", action="store_true", help="E11: only errors from the 6 new rules")
     args = ap.parse_args()
 
     rng = Random(args.seed)
     records = read_jsonl(OUT_DIR / f"{args.split}.jsonl")
     sources = [r for r in records if r["label"] == "good"]
     train_good = [r["text"] for r in read_jsonl(OUT_DIR / "train.jsonl") if r["label"] == "good"]
-    corruptor = Corruptor(train_good)               # compound splitting uses train vocabulary only
+    corruptor = Corruptor(train_good, new_rules=args.clean_new)   # compounds: train vocabulary only
 
     types = list(corruptor.rules)
     weights = type_weights(args.weights, types)
+    if args.clean_new:
+        weights = [w if t in corruptor.new_rules else 0.0 for t, w in zip(types, weights)]
     n_share = json.loads(SCALE_FILE.read_text(encoding="utf-8"))["n_errors_share"]
     n_values, n_weights = [int(k) for k in n_share], list(n_share.values())
     scale = load_score_scale()
@@ -99,7 +103,8 @@ def main() -> None:
         text, done, descriptions = sources[src]["text"], [], []
         untouched = [True] * len(text.split())     # words no error has changed yet
         for k in range(rng.choices(n_values, n_weights)[0]):
-            options = [t for t in ([first] if k == 0 else corruptor.applicable(text)) if t not in done]
+            options = [t for t in ([first] if k == 0 else corruptor.applicable(text)) if t not in done
+                       and weights[types.index(t)] > 0]
             if not options:
                 break
             t = rng.choices(options, [weights[types.index(o)] for o in options])[0]
@@ -126,7 +131,8 @@ def main() -> None:
 
     if args.with_sources:
         out = [dict(sources[i], source="dalaj") for i in sorted(used_sources)] + out
-    name = f"synth_{args.weights}{'_len' if args.length_match else ''}_{args.split}"
+    suffixes = ["len"] * args.length_match + ["cleannew"] * args.clean_new
+    name = "_".join(["synth", args.weights, *suffixes, args.split])
     for i, r in enumerate(out):
         r["id"] = f"{name}-{i}"
     path = OUT_DIR / f"{name}.jsonl"

@@ -1,4 +1,4 @@
-"""E8: does training on the toy data itself (in-domain data) help? Judged by 5-fold cross-validation.
+"""The toy stage: does training on the toy data itself (in-domain data) help? Judged by 5-fold cross-validation.
 
 The 478 toy train texts are split into 5 folds by group (a text and its corrupted copy stay together).
 For each fold, a model is trained with the other 4 folds and scores the held-out fold, so every toy train
@@ -14,7 +14,8 @@ Two ways to add the toy texts to the E3 recipe:
     python -m experiments.toy_cv final --variant stage2 --seed 13   # writes configs/nordic_e8b_s13.yaml
 
 --base e9kbbert does the same on top of another finished experiment (runs/nordic/e9kbbert_s13) instead of
-E3; its final run is called e9kbbert_toy.
+E3; its final run is called e9kbbert_toy. `score --base e11 --against e9kbbert` compares two bases, both with the
+toy stage and both cross-validated.
 
 `final` trains on all 478 toy texts; score it with `bash experiments/run.sh nordic_e8b_s13` (its toy train
 scores are then not held out and must be ignored).
@@ -82,9 +83,9 @@ def run(variant: str, seed: int, base: str) -> None:
         name = f"{prefix(variant, base)}_s{seed}_f{k}"
         cfg_path = Path(f"configs/toy_cv/{name}.yaml")
         out = Path(f"runs/toy_cv/{name}")
-        cfg = config(variant, seed, str(OUT / f"fold{k}_train.jsonl"), str(out), base)
+        cfg = config(variant, seed, (OUT / f"fold{k}_train.jsonl").as_posix(), out.as_posix(), base)
         cfg_path.parent.mkdir(parents=True, exist_ok=True)
-        cfg_path.write_text(f"# E8 cross-validation ({variant} on {base}), seed {seed}, fold {k}; made by experiments/toy_cv.py\n"
+        cfg_path.write_text(f"# cross-validation ({variant} on {base}), seed {seed}, fold {k}; made by experiments/toy_cv.py\n"
                             + yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
         out.mkdir(parents=True, exist_ok=True)
         with open(out / "train.log", "w", encoding="utf-8") as log:
@@ -96,30 +97,40 @@ def run(variant: str, seed: int, base: str) -> None:
         print(f"{name} done", flush=True)
 
 
-def score(variant: str, seeds: list[int], base_exp: str) -> None:
+def heldout(variant: str, seed: int, base_exp: str, gold: list[dict]) -> np.ndarray:
+    """Cross-validated toy train scores: each text scored by the fold model that never saw it."""
+    scores = {}
+    for k in range(K):
+        run_dir = Path(f"runs/toy_cv/{prefix(variant, base_exp)}_s{seed}_f{k}")
+        scores |= {r["id"]: r["score"] for r in read(run_dir / "scores_heldout.jsonl")}
+    return np.array([scores[r["id"]] for r in gold])
+
+
+def score(variant: str, seeds: list[int], base_exp: str, against: str | None = None) -> None:
+    """Compare with the base model without the toy stage, or (--against) with the same toy stage on another base."""
     gold = read(OUT / "toy_train_all.jsonl")
+    ref_name = f"{against} + toy" if against else base_exp
     base_s, base_a, new_s, new_a, bases, preds = [], [], [], [], [], []
     for seed in seeds:
-        scores = {}
-        for k in range(K):
-            scores |= {r["id"]: r["score"] for r in read(Path(f"runs/toy_cv/{prefix(variant, base_exp)}_s{seed}_f{k}/scores_heldout.jsonl"))}
-        pred = np.array([scores[r["id"]] for r in gold])
-        base = load_pred(Path(f"runs/nordic/{base_exp}_s{seed}/scores_toy_train.jsonl"), gold)
+        pred = heldout(variant, seed, base_exp, gold)
+        base = (heldout(variant, seed, against, gold) if against
+                else load_pred(Path(f"runs/nordic/{base_exp}_s{seed}/scores_toy_train.jsonl"), gold))
         base_s.append(spearman(gold, base)); base_a.append(roc_auc(gold, base))
         new_s.append(spearman(gold, pred)); new_a.append(roc_auc(gold, pred))
         bases.append(base); preds.append(pred)
-        print(f"seed {seed}: {base_exp} {base_s[-1]:.3f} ({base_a[-1]:.3f})  ->  + toy ({variant}) held-out "
-              f"{new_s[-1]:.3f} ({new_a[-1]:.3f})")
-    print(f"mean over {len(seeds)} seed(s), toy train Spearman (ROC-AUC): {base_exp} {np.mean(base_s):.3f} "
-          f"({np.mean(base_a):.3f})  ->  + toy {np.mean(new_s):.3f} ({np.mean(new_a):.3f})")
-    b = paired_bootstrap(gold, bases, preds, spearman)   # resamples whole groups, as everywhere else
-    print(f"Spearman gain {b['diff']:+.3f}, 95% CI {b['ci'][0]:+.3f} to {b['ci'][1]:+.3f}, p = {b['p']:.3f}")
+        print(f"seed {seed}: {ref_name} {base_s[-1]:.3f} ({base_a[-1]:.3f})  ->  {base_exp} + toy ({variant}) "
+              f"held-out {new_s[-1]:.3f} ({new_a[-1]:.3f})")
+    print(f"mean over {len(seeds)} seed(s), toy train Spearman (ROC-AUC): {ref_name} {np.mean(base_s):.3f} "
+          f"({np.mean(base_a):.3f})  ->  {base_exp} + toy {np.mean(new_s):.3f} ({np.mean(new_a):.3f})")
+    for name, metric in (("Spearman", spearman), ("ROC-AUC", roc_auc)):
+        b = paired_bootstrap(gold, bases, preds, metric)   # resamples whole groups, as everywhere else
+        print(f"{name} gain {b['diff']:+.3f}, 95% CI {b['ci'][0]:+.3f} to {b['ci'][1]:+.3f}, p = {b['p']:.3f}")
 
 
 def final(variant: str, seed: int, base: str) -> None:
     exp = VARIANT_NAME[variant] if base == "e3" else f"{base}_toy"
     name = f"nordic_{exp}_s{seed}"
-    cfg = config(variant, seed, str(OUT / "toy_train_all.jsonl"), f"runs/nordic/{exp}_s{seed}", base)
+    cfg = config(variant, seed, (OUT / "toy_train_all.jsonl").as_posix(), f"runs/nordic/{exp}_s{seed}", base)
     Path(f"configs/{name}.yaml").write_text(
         f"# E8 ({variant} on {base}) on all 478 toy train texts, seed {seed}; made by experiments/toy_cv.py "
         f"(python -m experiments.toy_cv final --variant {variant} --seed {seed} --base {base})\n"
@@ -133,14 +144,16 @@ def main() -> None:
     ap.add_argument("--variant", choices=["mix", "stage2"])
     ap.add_argument("--seed", type=int)
     ap.add_argument("--seeds", type=int, nargs="+")
-    ap.add_argument("--base", default="e3", help="finished experiment to add the toy data to (runs/nordic/<base>_s<seed>)")
+    ap.add_argument("--base", default="e3",
+                    help="finished experiment to add the toy data to (runs/nordic/<base>_s<seed>)")
+    ap.add_argument("--against", help="score: compare with the same variant on this other base (e.g. e9kbbert)")
     args = ap.parse_args()
     if args.command == "folds":
         make_folds()
     elif args.command == "run":
         run(args.variant, args.seed, args.base)
     elif args.command == "score":
-        score(args.variant, args.seeds, args.base)
+        score(args.variant, args.seeds, args.base, args.against)
     else:
         final(args.variant, args.seed, args.base)
 

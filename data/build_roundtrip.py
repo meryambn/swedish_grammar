@@ -15,14 +15,13 @@ which also tells us how our model rates machine-translated Swedish.
 
 import argparse
 import json
-from pathlib import Path
 from random import Random
 
 import numpy as np
 import torch
-from transformers import AutoModelForSeq2SeqLM, AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-from predict import score
+from predict import TransformersScorer, score
 from .build_dataset import OUT_DIR, load_score_scale
 from .text_utils import normalize
 
@@ -39,7 +38,8 @@ def translate(texts: list[str], direction: str, device: str, batch_size: int = 6
     model = AutoModelForSeq2SeqLM.from_pretrained(name, revision=revision).to(device).eval()
     out = []
     for i in range(0, len(texts), batch_size):
-        enc = tok(texts[i:i + batch_size], return_tensors="pt", padding=True, truncation=True, max_length=256).to(device)
+        enc = tok(texts[i:i + batch_size], return_tensors="pt", padding=True, truncation=True,
+                  max_length=256).to(device)
         generated = model.generate(**enc, num_beams=1, max_new_tokens=256)   # greedy: fast and deterministic
         out += tok.batch_decode(generated, skip_special_tokens=True)
     return out
@@ -58,10 +58,9 @@ def main() -> None:
     english = translate([r["text"] for r in sources], "sv-en", device)
     back = [normalize(t) for t in translate(english, "en-sv", device)]
 
-    tok = AutoTokenizer.from_pretrained(args.judge)
-    judge = AutoModelForSequenceClassification.from_pretrained(args.judge).to(device).eval()
-    judge_src = score([r["text"] for r in sources], judge, tok, 64, 256)
-    judge_back = score(back, judge, tok, 64, 256)
+    judge = TransformersScorer(args.judge, device, torch.float32, max_length=256)
+    judge_src = score([r["text"] for r in sources], judge, batch_size=64)
+    judge_back = score(back, judge, batch_size=64)
 
     existing = {r["text"] for r in rows}
     scale = load_score_scale()
@@ -69,7 +68,8 @@ def main() -> None:
                 "error_types": ["roundtrip"], "source": "roundtrip", "group": r["group"], "score": scale[1],
                 "judge_score": round(j, 4)}
                for r, t, j in zip(sources, back, judge_back) if t not in existing]
-    for name, keep in [("roundtrip_all", records), ("roundtrip_filtered", [r for r in records if r["judge_score"] < 0.5])]:
+    filtered = [r for r in records if r["judge_score"] < 0.5]
+    for name, keep in [("roundtrip_all", records), ("roundtrip_filtered", filtered)]:
         with (OUT_DIR / f"{name}.jsonl").open("w", encoding="utf-8") as f:
             for i, r in enumerate(keep):
                 f.write(json.dumps(dict(r, id=f"{name}-{i}"), ensure_ascii=False) + "\n")

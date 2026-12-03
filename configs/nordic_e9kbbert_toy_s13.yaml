@@ -10,7 +10,7 @@ model_revision: null
 output_dir: runs/nordic/e9kbbert_toy_s13
 seed: 13
 train_files:
-- data\out\toy_cv\toy_train_all.jsonl
+- data/out/toy_cv/toy_train_all.jsonl
 warmup_ratio: 0.1
 weight_decay: 0.01
 select_best: false

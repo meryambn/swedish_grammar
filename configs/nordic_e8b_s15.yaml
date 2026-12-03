@@ -2,7 +2,7 @@
 model_name: runs/nordic/e3_s15/best
 model_revision: null
 train_files:
-- data\out\toy_cv\toy_train_all.jsonl
+- data/out/toy_cv/toy_train_all.jsonl
 dev_file: data/out/dev.jsonl
 output_dir: runs/nordic/e8b_s15
 seed: 15
